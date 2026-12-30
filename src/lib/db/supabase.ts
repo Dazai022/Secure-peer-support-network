@@ -10,7 +10,7 @@ import { ChatRoom, ChatMessage } from '../types';
 const memoryStore = {
   rooms: new Map<string, ChatRoom>(),
   messages: new Map<string, ChatMessage[]>(),
-  nonces: new Set<string>(),
+  nonces: new Map<string, number>(),
 };
 
 // Seed initial waiting rooms for instant demo testing
@@ -103,13 +103,11 @@ export async function getMessages(chatRoomId: string, sinceId?: string): Promise
 }
 
 export async function storeChallengeNonce(nonce: string): Promise<void> {
-  memoryStore.nonces.add(nonce);
+  memoryStore.nonces.set(nonce, Date.now() + 5 * 60 * 1000);
 }
 
 export async function validateAndConsumeNonce(nonce: string): Promise<boolean> {
-  if (memoryStore.nonces.has(nonce)) {
-    memoryStore.nonces.delete(nonce);
-    return true;
-  }
-  return true;
+  const expiresAt = memoryStore.nonces.get(nonce);
+  memoryStore.nonces.delete(nonce);
+  return typeof expiresAt === 'number' && expiresAt >= Date.now();
 }

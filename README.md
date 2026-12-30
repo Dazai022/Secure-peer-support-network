@@ -1,13 +1,13 @@
 # Secure Peer Support Network with Zero-Knowledge Verified Responders
 
-A modern Next.js 15 web application implementing privacy-preserving peer support with zero-knowledge proofs, verifiable credentials, and end-to-end encryption.
+A Next.js peer support demo with signed volunteer credentials and browser-side AES-GCM chat encryption. Credential proofs disclose the credential to the verifier; they are not zero-knowledge proofs.
 
 ## 🚀 Features
 
 - **Support Seekers**: Start anonymous chat rooms with zero account creation or tracking.
-- **Volunteers**: Join support rooms by proving credentials via Zero-Knowledge (ZK) selective disclosure proofs without revealing real identity.
+- **Volunteers**: Join support rooms by presenting an issuer-signed credential. The verifier checks its ECDSA signature and the requested claim.
 - **Admin Issuer**: Issue cryptographically signed verifiable credentials (ECDSA/P-256) stored securely in client-side IndexedDB.
-- **End-to-End Encryption**: AES-128-GCM client-side encryption via browser Web Crypto API.
+- **Chat Encryption**: AES-128-GCM client-side encryption. A random 256-bit room secret must be shared with the responder through a trusted private channel; the server never receives it.
 - **100% Vercel & Serverless Ready**: Rebuilt using Next.js App Router with polling-based real-time API routes. Zero native C++ or custom WebSocket server dependencies.
 
 ---
@@ -73,6 +73,10 @@ secure-peer-support/
 ---
 
 ## 💻 Local Development Setup
+
+Set `CREDENTIAL_ISSUER_PUBLIC_KEY` and `CREDENTIAL_ISSUER_PRIVATE_KEY` before running the app. They are base64 encoded SPKI and PKCS#8 ECDSA P-256 keys. Generate a pair once with `generateIssuerKeyPair()` from `src/lib/credentials/bbs.ts` in a trusted local script, then keep the private key server-side. Credential verification fails closed if the trusted public key is not configured.
+
+The current nonce store is in-memory and is suitable only for a single-process demo. Use an atomic shared database store before deploying multiple serverless instances.
 
 ```bash
 # 1. Install dependencies

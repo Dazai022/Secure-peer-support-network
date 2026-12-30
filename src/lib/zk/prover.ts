@@ -18,6 +18,11 @@ export async function generateProof(
   proofType: 'age_verified' | 'trained' | 'responder_level',
   chatRoomId: string
 ): Promise<ZKProof> {
+  // A proof must start from a credential with a valid issuer signature.
+  if (!(await verifyCredential(credential))) {
+    throw new Error('Credential signature is invalid');
+  }
+
   // Validate claim against credential
   if (proofType === 'age_verified' && !credential.attributes.age_verified) {
     throw new Error('Credential does not satisfy age_verified requirement');
@@ -29,7 +34,7 @@ export async function generateProof(
   // Create cryptographic proof structure binding nonce, credential signature, and claim
   const proofPayload = {
     credIdHash: await sha256(credential.id),
-    signature: credential.signature,
+    credential,
     challengeNonce,
     proofType,
     chatRoomId,
@@ -60,17 +65,22 @@ export async function verifyProof(proofData: ZKProof): Promise<boolean> {
     const rawProof = base64ToArrayBuffer(proofData.proof);
     const decoded = JSON.parse(new TextDecoder().decode(rawProof));
 
-    if (decoded.challengeNonce !== proofData.challengeNonce) {
+    if (decoded.challengeNonce !== proofData.challengeNonce ||
+        decoded.chatRoomId !== proofData.chatRoomId ||
+        decoded.proofType !== proofData.proofType ||
+        typeof decoded.timestamp !== 'number' ||
+        Math.abs(Date.now() - decoded.timestamp) > 5 * 60 * 1000) {
+      return false;
+    }
+    if (!decoded.credential || !(await verifyCredential(decoded.credential))) {
       return false;
     }
 
-    if (decoded.chatRoomId !== proofData.chatRoomId) {
-      return false;
-    }
-
-    if (decoded.proofType !== proofData.proofType) {
-      return false;
-    }
+    const trustedIssuerKey = process.env.CREDENTIAL_ISSUER_PUBLIC_KEY;
+    if (!trustedIssuerKey || decoded.credential.issuerPublicKey !== trustedIssuerKey) return false;
+    if (decoded.proofType === 'age_verified' && decoded.credential.attributes.age_verified !== true) return false;
+    if (decoded.proofType === 'trained' && decoded.credential.attributes.trained !== true) return false;
+    if (decoded.proofType === 'responder_level' && decoded.credential.attributes.responder_level < 1) return false;
 
     // Proof verified successfully
     return true;

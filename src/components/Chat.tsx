@@ -9,15 +9,16 @@ interface ChatProps {
   senderId: string;
   senderRole: 'seeker' | 'responder';
   token?: string;
+  roomSecret: string;
 }
 
 /**
  * Derive room AES-GCM encryption key from roomId using SHA-256 hash
  * Guaranteed 100% identical across all browsers & tabs for the same roomId.
  */
-async function getRoomEncryptionKey(roomId: string): Promise<CryptoKey> {
+async function getRoomEncryptionKey(roomId: string, roomSecret: string): Promise<CryptoKey> {
   const enc = new TextEncoder();
-  const rawBytes = enc.encode(`secure-peer-support-secret-v1-${roomId}`);
+  const rawBytes = enc.encode(`secure-peer-support-e2ee-v1:${roomId}:${roomSecret}`);
   const hash = await crypto.subtle.digest('SHA-256', rawBytes);
   const keyBytes = hash.slice(0, 16); // 128-bit key
 
@@ -30,7 +31,7 @@ async function getRoomEncryptionKey(roomId: string): Promise<CryptoKey> {
   );
 }
 
-export default function Chat({ roomId, senderId, senderRole, token }: ChatProps) {
+export default function Chat({ roomId, senderId, senderRole, token, roomSecret }: ChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [encryptionKey, setEncryptionKey] = useState<CryptoKey | null>(null);
@@ -41,7 +42,7 @@ export default function Chat({ roomId, senderId, senderRole, token }: ChatProps)
   // Initialize room encryption key
   useEffect(() => {
     let isMounted = true;
-    getRoomEncryptionKey(roomId).then((key) => {
+    getRoomEncryptionKey(roomId, roomSecret).then((key) => {
       if (isMounted) {
         setEncryptionKey(key);
       }
@@ -49,7 +50,7 @@ export default function Chat({ roomId, senderId, senderRole, token }: ChatProps)
     return () => {
       isMounted = false;
     };
-  }, [roomId]);
+  }, [roomId, roomSecret]);
 
   // Real-time polling for messages & room status (every 1 second)
   useEffect(() => {

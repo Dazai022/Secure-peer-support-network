@@ -6,6 +6,7 @@ import Chat from '@/components/Chat';
 
 export default function SeekerPage() {
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [roomSecret, setRoomSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sessionId] = useState(() => `seeker-${Math.random().toString(36).substring(2, 9)}`);
 
@@ -22,6 +23,8 @@ export default function SeekerPage() {
 
       const data = await res.json();
       setRoomId(data.id);
+      const secret = crypto.getRandomValues(new Uint8Array(32));
+      setRoomSecret(Array.from(secret, (byte) => byte.toString(16).padStart(2, '0')).join(''));
     } catch (err) {
       console.error(err);
       alert('Error creating chat room. Please try again.');
@@ -79,7 +82,13 @@ export default function SeekerPage() {
             </div>
           </div>
         ) : (
-          <Chat roomId={roomId} senderId={sessionId} senderRole="seeker" />
+          <div className="w-full">
+            <p className="max-w-4xl mx-auto mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Share this room secret with your responder through a trusted private channel. Anyone who gets it can read the chat.
+              <code className="mt-2 block break-all select-all">{roomSecret}</code>
+            </p>
+            <Chat roomId={roomId} senderId={sessionId} senderRole="seeker" roomSecret={roomSecret || ''} />
+          </div>
         )}
       </main>
     </div>

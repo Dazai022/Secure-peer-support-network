@@ -16,6 +16,7 @@ export default function VolunteerPage() {
   const [waitingRooms, setWaitingRooms] = useState<ChatRoom[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<string>('');
+  const [roomSecret, setRoomSecret] = useState('');
 
   const [chatToken, setChatToken] = useState<string | null>(null);
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
@@ -99,6 +100,10 @@ export default function VolunteerPage() {
       alert('Please select a waiting support request to join');
       return;
     }
+    if (!/^[a-f0-9]{64}$/i.test(roomSecret)) {
+      alert('Enter the 64-character room secret shared by the seeker over a trusted private channel');
+      return;
+    }
 
     setErrorMessage('');
     try {
@@ -163,6 +168,7 @@ export default function VolunteerPage() {
             senderId={volunteerId || 'responder'}
             senderRole="responder"
             token={chatToken}
+            roomSecret={roomSecret}
           />
         ) : (
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl w-full">
@@ -224,8 +230,16 @@ export default function VolunteerPage() {
                   </button>
                 </div>
                 <p className="text-xs text-slate-500 mb-4">
-                  Select a waiting anonymous support seeker to join using ZK Proof.
+                  Select a request and enter its privately shared room secret before joining.
                 </p>
+                <input
+                  type="password"
+                  value={roomSecret}
+                  onChange={(e) => setRoomSecret(e.target.value.trim())}
+                  placeholder="Room secret shared by seeker"
+                  autoComplete="off"
+                  className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
 
                 {waitingRooms.length === 0 ? (
                   <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-500">

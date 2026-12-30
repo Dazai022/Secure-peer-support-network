@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateIssuerKeyPair, issueCredential } from '@/lib/credentials/bbs';
-
-let demoIssuerKeys: { publicKey: string; secretKey: string } | null = null;
+import { issueCredential } from '@/lib/credentials/bbs';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,8 +10,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Credential attributes are required' }, { status: 400 });
     }
 
-    if (!demoIssuerKeys) {
-      demoIssuerKeys = await generateIssuerKeyPair();
+    const publicKey = process.env.CREDENTIAL_ISSUER_PUBLIC_KEY;
+    const secretKey = process.env.CREDENTIAL_ISSUER_PRIVATE_KEY;
+    if (!publicKey || !secretKey) {
+      return NextResponse.json({ error: 'Credential issuer keys are not configured' }, { status: 503 });
     }
 
     const credential = await issueCredential(
@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
         responder_level: Number(attributes.responder_level) || 1,
         issue_date: new Date().toISOString(),
       },
-      demoIssuerKeys.secretKey,
-      demoIssuerKeys.publicKey
+      secretKey,
+      publicKey
     );
 
     return NextResponse.json({

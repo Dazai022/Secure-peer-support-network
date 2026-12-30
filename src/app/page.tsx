@@ -31,13 +31,13 @@ export default function Home() {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium mb-6">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Zero-Knowledge Verified Anonymous Support
+            Signed Credential Verified Support
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight">
-            Confidential Peer Support Powered by <span className="bg-gradient-to-r from-blue-400 via-emerald-400 to-teal-300 bg-clip-text text-transparent">Zero-Knowledge Proofs</span>
+            Confidential Peer Support with <span className="bg-gradient-to-r from-blue-400 via-emerald-400 to-teal-300 bg-clip-text text-transparent">Signed Credentials</span>
           </h1>
           <p className="text-slate-400 text-base md:text-lg leading-relaxed">
-            Support seekers remain completely anonymous. Volunteers prove credentials using zero-knowledge selective disclosure proofs without revealing identity. All chat is end-to-end encrypted.
+            Support seekers use a random room secret for browser-side chat encryption. Volunteer credential signatures and eligibility claims are verified server-side.
           </p>
         </div>
 
@@ -118,8 +118,8 @@ export default function Home() {
               <p className="text-slate-400">Client-side AES-128-GCM message encryption using Web Crypto API.</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-              <div className="font-bold text-slate-200 mb-1">Zero-Knowledge Proofs</div>
-              <p className="text-slate-400">Volunteers prove qualification without disclosing real identity.</p>
+              <div className="font-bold text-slate-200 mb-1">Signed Credentials</div>
+              <p className="text-slate-400">The server validates ECDSA signatures and credential claims.</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
               <div className="font-bold text-slate-200 mb-1">Verifiable Credentials</div>
