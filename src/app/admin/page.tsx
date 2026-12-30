@@ -234,7 +234,7 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center text-slate-400 text-xs">
-                  Fill the form and click "Issue & Sign Credential" to create a signed verifiable credential.
+                  Fill the form and click &quot;Issue &amp; Sign Credential&quot; to create a signed verifiable credential.
                 </div>
               )}
             </div>

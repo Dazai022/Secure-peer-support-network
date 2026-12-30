@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Chat from '@/components/Chat';
 import CredentialCard from '@/components/CredentialCard';
@@ -14,7 +14,6 @@ export default function VolunteerPage() {
   const [selectedCred, setSelectedCred] = useState<VolunteerCredential | null>(null);
   
   const [waitingRooms, setWaitingRooms] = useState<ChatRoom[]>([]);
-  const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<string>('');
   const [roomSecret, setRoomSecret] = useState('');
 
@@ -36,29 +35,29 @@ export default function VolunteerPage() {
   }, []);
 
   // Fetch waiting support requests feed
-  const fetchWaitingRooms = async () => {
-    setLoadingRooms(true);
+  const fetchWaitingRooms = useCallback(async () => {
     try {
       const res = await fetch('/api/chat/room?filter=waiting');
       if (res.ok) {
         const data = await res.json();
         setWaitingRooms(data.rooms || []);
-        if (data.rooms && data.rooms.length > 0 && !selectedRoomId) {
-          setSelectedRoomId(data.rooms[0].id);
+        if (data.rooms && data.rooms.length > 0) {
+          setSelectedRoomId((current) => current || data.rooms[0].id);
         }
       }
     } catch (err) {
       console.error('Failed to fetch waiting rooms:', err);
-    } finally {
-      setLoadingRooms(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchWaitingRooms();
-    const interval = setInterval(fetchWaitingRooms, 3000);
-    return () => clearInterval(interval);
-  }, []);
+    const initialFetch = setTimeout(() => void fetchWaitingRooms(), 0);
+    const interval = setInterval(() => void fetchWaitingRooms(), 3000);
+    return () => {
+      clearTimeout(initialFetch);
+      clearInterval(interval);
+    };
+  }, [fetchWaitingRooms]);
 
   const handleJoinChat = async (targetRoomId?: string) => {
     const roomIdToJoin = targetRoomId || selectedRoomId;
@@ -111,10 +110,10 @@ export default function VolunteerPage() {
         setVolunteerId(volId);
         setJoinedRoomId(roomIdToJoin.trim());
       }, 800);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setProofStatus('error');
-      setErrorMessage(err.message || 'Verification process failed');
+      setErrorMessage(err instanceof Error ? err.message : 'Verification process failed');
     }
   };
 

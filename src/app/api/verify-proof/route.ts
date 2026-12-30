@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyProof } from '@/lib/zk/prover';
 import { createResponderToken } from '@/lib/jwt';
-import { updateChatRoomStatus, validateAndConsumeNonce } from '@/lib/db/supabase';
+import { getChatRoom, updateChatRoomStatus, validateAndConsumeNonce } from '@/lib/db/supabase';
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,6 +10,19 @@ export async function POST(req: NextRequest) {
 
     if (!proof || !challengeNonce || !chatRoomId) {
       return NextResponse.json({ error: 'Missing required proof parameters' }, { status: 400 });
+    }
+
+    if (typeof chatRoomId !== 'string' || typeof challengeNonce !== 'string' || typeof proof !== 'string') {
+      return NextResponse.json({ error: 'Invalid proof parameters' }, { status: 400 });
+    }
+
+    const room = await getChatRoom(chatRoomId);
+    if (!room) return NextResponse.json({ error: 'Chat room not found' }, { status: 404 });
+    if (room.status !== 'waiting') {
+      return NextResponse.json({ error: 'Chat room is no longer waiting for a responder' }, { status: 409 });
+    }
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+      return NextResponse.json({ error: 'Responder token signing is not configured' }, { status: 503 });
     }
 
     const isValidNonce = await validateAndConsumeNonce(challengeNonce);
@@ -32,7 +45,8 @@ export async function POST(req: NextRequest) {
     const volunteerId = `vol-${Math.random().toString(36).substring(2, 8)}`;
 
     // Update room status to active
-    await updateChatRoomStatus(chatRoomId, 'active', volunteerId);
+    const activated = await updateChatRoomStatus(chatRoomId, 'active', volunteerId);
+    if (!activated) return NextResponse.json({ error: 'Chat room is no longer available' }, { status: 409 });
 
     // Create JWT token for responder
     const token = await createResponderToken(chatRoomId, volunteerId);

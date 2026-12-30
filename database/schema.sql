@@ -29,5 +29,7 @@ CREATE TABLE IF NOT EXISTS challenge_nonces (
   consumed BOOLEAN DEFAULT FALSE
 );
 
+CREATE INDEX IF NOT EXISTS idx_challenge_nonces_created_at ON challenge_nonces(created_at);
+
 -- Index for fast message polling
 CREATE INDEX IF NOT EXISTS idx_chat_messages_room ON chat_messages(chat_room_id, timestamp);
