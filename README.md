@@ -74,7 +74,7 @@ secure-peer-support/
 
 ## 💻 Local Development Setup
 
-Set `CREDENTIAL_ISSUER_PUBLIC_KEY` and `CREDENTIAL_ISSUER_PRIVATE_KEY` before running the app. They are base64 encoded SPKI and PKCS#8 ECDSA P-256 keys. Generate a pair once with `generateIssuerKeyPair()` from `src/lib/credentials/bbs.ts` in a trusted local script, then keep the private key server-side. Credential verification fails closed if the trusted public key is not configured.
+Set `ADMIN_PASSWORD`, `CREDENTIAL_ISSUER_PUBLIC_KEY`, and `CREDENTIAL_ISSUER_PRIVATE_KEY` before running the app. The keys are base64 encoded SPKI and PKCS#8 ECDSA P-256 keys. Generate a pair once with `generateIssuerKeyPair()` from `src/lib/credentials/bbs.ts` in a trusted local script, then keep the private key server-side. Credential verification and issuance fail closed if the trusted keys or admin password are not configured.
 
 The current nonce store is in-memory and is suitable only for a single-process demo. Use an atomic shared database store before deploying multiple serverless instances.
 

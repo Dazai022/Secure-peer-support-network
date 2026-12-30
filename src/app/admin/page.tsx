@@ -18,12 +18,14 @@ export default function AdminPage() {
   const [issuedCred, setIssuedCred] = useState<VolunteerCredential | null>(null);
 
   // Admin authentication check
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Default admin passcode (or can be customized)
-    const expectedPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin123';
-
-    if (adminPasswordInput === expectedPassword) {
+    const response = await fetch('/api/admin/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: adminPasswordInput }),
+    });
+    if (response.ok) {
       setIsAuthenticated(true);
       setPasswordError(false);
     } else {
@@ -36,7 +38,10 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/issue-credential', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPasswordInput,
+        },
         body: JSON.stringify({
           attributes: {
             age_verified: ageVerified,
@@ -98,14 +103,14 @@ export default function AdminPage() {
                   type="password"
                   value={adminPasswordInput}
                   onChange={(e) => setAdminPasswordInput(e.target.value)}
-                  placeholder="Enter passcode (default: admin123)"
+                  placeholder="Enter admin passcode"
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500"
                 />
               </div>
 
               {passwordError && (
                 <p className="text-red-400 text-xs text-center font-medium">
-                  Incorrect passcode. Try default: <code className="bg-slate-900 px-1.5 py-0.5 rounded text-purple-300">admin123</code>
+                  Incorrect passcode.
                 </p>
               )}
 

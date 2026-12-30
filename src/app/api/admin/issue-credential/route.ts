@@ -5,6 +5,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { attributes } = body;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword || req.headers.get('x-admin-password') !== adminPassword) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     if (!attributes) {
       return NextResponse.json({ error: 'Credential attributes are required' }, { status: 400 });

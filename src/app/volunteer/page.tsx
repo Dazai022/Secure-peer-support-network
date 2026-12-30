@@ -6,7 +6,7 @@ import Chat from '@/components/Chat';
 import CredentialCard from '@/components/CredentialCard';
 import ProofStatus from '@/components/ProofStatus';
 import { VolunteerCredential, ChatRoom } from '@/lib/types';
-import { getCredentialsFromStorage, saveCredentialToStorage } from '@/lib/storage/indexeddb';
+import { getCredentialsFromStorage } from '@/lib/storage/indexeddb';
 import { generateProof } from '@/lib/zk/prover';
 
 export default function VolunteerPage() {
@@ -59,34 +59,6 @@ export default function VolunteerPage() {
     const interval = setInterval(fetchWaitingRooms, 3000);
     return () => clearInterval(interval);
   }, []);
-
-  const handleLoadDemoCred = async () => {
-    try {
-      const res = await fetch('/api/admin/issue-credential', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          attributes: {
-            age_verified: true,
-            trained: true,
-            responder_level: 2,
-          },
-        }),
-      });
-
-      if (!res.ok) throw new Error('Failed to issue credential');
-
-      const data = await res.json();
-      const newCred: VolunteerCredential = data.credential;
-
-      await saveCredentialToStorage(newCred);
-      setCredentials((prev) => [newCred, ...prev]);
-      setSelectedCred(newCred);
-    } catch (err) {
-      console.error(err);
-      alert('Error obtaining demo credential');
-    }
-  };
 
   const handleJoinChat = async (targetRoomId?: string) => {
     const roomIdToJoin = targetRoomId || selectedRoomId;
@@ -182,13 +154,7 @@ export default function VolunteerPage() {
 
                 {credentials.length === 0 ? (
                   <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-slate-400 text-xs">
-                    <p className="mb-3">No credentials found in local browser storage.</p>
-                    <button
-                      onClick={handleLoadDemoCred}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-xs"
-                    >
-                      + Generate Demo Volunteer Credential
-                    </button>
+                    <p> No credentials found. Ask an administrator to issue a credential at the admin portal in this browser.</p>
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
@@ -207,12 +173,6 @@ export default function VolunteerPage() {
               {credentials.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs">
                   <span className="text-slate-400">{credentials.length} credential(s) loaded</span>
-                  <button
-                    onClick={handleLoadDemoCred}
-                    className="text-emerald-600 hover:text-emerald-700 font-semibold"
-                  >
-                    + Add Another Demo Credential
-                  </button>
                 </div>
               )}
             </div>
