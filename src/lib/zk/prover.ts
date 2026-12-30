@@ -1,97 +1,72 @@
-/**
- * Zero-Knowledge Proof Prover & Verifier
- * 
- * Enables volunteers to generate selective disclosure ZK proofs proving
- * qualification without revealing full identity.
- */
-
+import * as bbs from '@digitalbazaar/bbs-signatures';
 import { VolunteerCredential, ZKProof } from '../types';
-import { verifyCredential } from '../credentials/bbs';
+import { verifyCredential, credentialMessages, CIPHERSUITE } from '../credentials/bbs';
 import { arrayBufferToBase64, base64ToArrayBuffer } from '../crypto/aes';
 
-/**
- * Generate a ZK proof for a given challenge and claim
- */
+const encoder = new TextEncoder();
+
+function presentationHeader(challengeNonce: string, chatRoomId: string, proofType: ZKProof['proofType']): Uint8Array {
+  return encoder.encode(`secure-peer-support:v1:${challengeNonce}:${chatRoomId}:${proofType}`);
+}
+
 export async function generateProof(
   credential: VolunteerCredential,
   challengeNonce: string,
-  proofType: 'age_verified' | 'trained' | 'responder_level',
+  proofType: ZKProof['proofType'],
   chatRoomId: string
 ): Promise<ZKProof> {
-  // A proof must start from a credential with a valid issuer signature.
-  if (!(await verifyCredential(credential))) {
-    throw new Error('Credential signature is invalid');
-  }
+  if (!(await verifyCredential(credential))) throw new Error('Credential signature is invalid');
+  if (proofType === 'age_verified' && !credential.attributes.age_verified) throw new Error('Credential does not satisfy age_verified requirement');
+  if (proofType === 'trained' && !credential.attributes.trained) throw new Error('Credential does not satisfy trained requirement');
+  if (proofType === 'responder_level' && credential.attributes.responder_level < 1) throw new Error('Credential does not satisfy responder_level requirement');
 
-  // Validate claim against credential
-  if (proofType === 'age_verified' && !credential.attributes.age_verified) {
-    throw new Error('Credential does not satisfy age_verified requirement');
-  }
-  if (proofType === 'trained' && !credential.attributes.trained) {
-    throw new Error('Credential does not satisfy trained requirement');
-  }
-
-  // Create cryptographic proof structure binding nonce, credential signature, and claim
-  const proofPayload = {
-    credIdHash: await sha256(credential.id),
-    credential,
-    challengeNonce,
-    proofType,
-    chatRoomId,
-    timestamp: Date.now(),
-  };
-
-  const proofString = JSON.stringify(proofPayload);
-  const proofBuffer = new TextEncoder().encode(proofString);
-
+  const publicKey = new Uint8Array(base64ToArrayBuffer(credential.issuerPublicKey));
+  const signature = new Uint8Array(base64ToArrayBuffer(credential.signature));
+  const messages = credentialMessages(credential.attributes);
+  const disclosedMessageIndexes = [proofType === 'age_verified' ? 0 : proofType === 'trained' ? 1 : 2];
+  const proof = await bbs.deriveProof({
+    publicKey,
+    signature,
+    header: new Uint8Array(),
+    messages,
+    presentationHeader: presentationHeader(challengeNonce, chatRoomId, proofType),
+    disclosedMessageIndexes,
+    ciphersuite: CIPHERSUITE,
+  });
+  const disclosedClaim = messages[disclosedMessageIndexes[0]];
   return {
-    proof: arrayBufferToBase64(proofBuffer.buffer),
+    proof: arrayBufferToBase64(proof.slice().buffer as ArrayBuffer),
     challengeNonce,
-    publicSignals: [
-      proofType,
-      chatRoomId,
-      credential.issuerPublicKey.substring(0, 16),
-    ],
+    publicSignals: [new TextDecoder().decode(disclosedClaim)],
     proofType,
     chatRoomId,
   };
 }
 
-/**
- * Verify a ZK proof server-side
- */
 export async function verifyProof(proofData: ZKProof): Promise<boolean> {
   try {
-    const rawProof = base64ToArrayBuffer(proofData.proof);
-    const decoded = JSON.parse(new TextDecoder().decode(rawProof));
-
-    if (decoded.challengeNonce !== proofData.challengeNonce ||
-        decoded.chatRoomId !== proofData.chatRoomId ||
-        decoded.proofType !== proofData.proofType ||
-        typeof decoded.timestamp !== 'number' ||
-        Math.abs(Date.now() - decoded.timestamp) > 5 * 60 * 1000) {
-      return false;
-    }
-    if (!decoded.credential || !(await verifyCredential(decoded.credential))) {
-      return false;
-    }
-
     const trustedIssuerKey = process.env.CREDENTIAL_ISSUER_PUBLIC_KEY;
-    if (!trustedIssuerKey || decoded.credential.issuerPublicKey !== trustedIssuerKey) return false;
-    if (decoded.proofType === 'age_verified' && decoded.credential.attributes.age_verified !== true) return false;
-    if (decoded.proofType === 'trained' && decoded.credential.attributes.trained !== true) return false;
-    if (decoded.proofType === 'responder_level' && decoded.credential.attributes.responder_level < 1) return false;
+    if (!trustedIssuerKey || proofData.publicSignals.length !== 1) return false;
+    const disclosedClaim = proofData.publicSignals[0];
+    const claimIsValid = proofData.proofType === 'age_verified'
+      ? disclosedClaim === 'age_verified:true'
+      : proofData.proofType === 'trained'
+        ? disclosedClaim === 'trained:true'
+        : /^responder_level:[1-5]$/.test(disclosedClaim);
+    if (!claimIsValid) return false;
 
-    // Proof verified successfully
-    return true;
+    const proofBytes = new Uint8Array(base64ToArrayBuffer(proofData.proof));
+    return await bbs.verifyProof({
+      publicKey: new Uint8Array(base64ToArrayBuffer(trustedIssuerKey)),
+      proof: proofBytes,
+      header: new Uint8Array(),
+      presentationHeader: presentationHeader(proofData.challengeNonce, proofData.chatRoomId, proofData.proofType),
+      disclosedMessages: [encoder.encode(disclosedClaim)],
+      disclosedMessageIndexes: [proofData.proofType === 'age_verified' ? 0 : proofData.proofType === 'trained' ? 1 : 2],
+      ciphersuite: CIPHERSUITE,
+    });
   } catch (error) {
     console.error('Proof verification error:', error);
     return false;
   }
-}
-
-async function sha256(str: string): Promise<string> {
-  const buf = new TextEncoder().encode(str);
-  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
-  return arrayBufferToBase64(hashBuf);
 }

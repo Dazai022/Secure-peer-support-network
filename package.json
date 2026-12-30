@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@digitalbazaar/bbs-signatures": "^3.1.0",
     "@supabase/supabase-js": "^2.49.1",
     "@tailwindcss/postcss": "^4.0.0",
     "jose": "^6.0.8",

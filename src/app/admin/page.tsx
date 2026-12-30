@@ -222,7 +222,7 @@ export default function AdminPage() {
             <div>
               <h2 className="text-lg font-bold text-slate-900 mb-1">Issued Credential Output</h2>
               <p className="text-xs text-slate-500 mb-6">
-                Cryptographic output with ECDSA digital signature.
+                Cryptographic output with a BBS signature for selective-disclosure proofs.
               </p>
 
               {issuedCred ? (

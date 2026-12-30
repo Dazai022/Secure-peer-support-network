@@ -118,8 +118,8 @@ export default function Home() {
               <p className="text-slate-400">Client-side AES-128-GCM message encryption using Web Crypto API.</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-              <div className="font-bold text-slate-200 mb-1">Signed Credentials</div>
-              <p className="text-slate-400">The server validates ECDSA signatures and credential claims.</p>
+              <div className="font-bold text-slate-200 mb-1">BBS Zero-Knowledge Proofs</div>
+              <p className="text-slate-400">Responders prove an issuer-signed credential while disclosing only the requested claim.</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
               <div className="font-bold text-slate-200 mb-1">Verifiable Credentials</div>
