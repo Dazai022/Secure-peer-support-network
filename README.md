@@ -19,7 +19,7 @@ A Next.js peer support demo with BBS+ zero-knowledge proofs for volunteer creden
 - **Cryptography**: BBS+ signatures and zero-knowledge proofs, Web Crypto API AES-GCM
 - **Authentication**: JWT (`jose` library)
 - **Client Storage**: IndexedDB
-- **Database (Optional)**: Supabase / PostgreSQL (includes automatic in-memory fallback for zero-config demo mode)
+- **Database**: Supabase / PostgreSQL in production; in-memory storage is only for local demo mode
 
 ---
 
@@ -68,17 +68,19 @@ secure-peer-support/
 1. Push this repository to GitHub.
 2. Go to [Vercel](https://vercel.com) and click **Add New Project**.
 3. Import your repository.
-4. Click **Deploy**! (Zero extra configuration required for demo mode).
+4. Before deploying, add the environment variables described below in Vercel Project Settings → Environment Variables.
 
 ---
 
 ## 💻 Local Development Setup
 
-Set `ADMIN_PASSWORD`, `CREDENTIAL_ISSUER_PUBLIC_KEY`, and `CREDENTIAL_ISSUER_PRIVATE_KEY` before running the app. The issuer keys are base64 encoded BLS12-381 BBS keys. Generate a pair once with `generateIssuerKeyPair()` from `src/lib/credentials/bbs.ts` in a trusted local script, then keep the private key server-side. Existing ECDSA issuer keys and credentials are incompatible with BBS and must be replaced. Credential verification and issuance fail closed if the trusted keys or admin password are not configured.
+Set `ADMIN_PASSWORD`, `JWT_SECRET`, `CREDENTIAL_ISSUER_PUBLIC_KEY`, and `CREDENTIAL_ISSUER_PRIVATE_KEY` before running the app. The issuer keys are base64-encoded BLS12-381 BBS keys. Keep the private key server-side. Existing ECDSA issuer keys and credentials are incompatible with BBS and must be replaced. Credential verification and issuance fail closed if the trusted keys or admin password are not configured. See `.env.example` for the complete variable list.
 
 The BBS proof discloses the requested eligibility claim (for example, `age_verified:true`) and proves knowledge of a valid issuer signature over the full credential. The room ID, proof type, and one-time challenge are bound into the proof's presentation header.
 
-The current nonce store is in-memory and is suitable only for a single-process demo. Use an atomic shared database store before deploying multiple serverless instances.
+Local development can use the in-memory demo store. Production requires Supabase because Vercel functions do not share process memory. Create a Supabase project, run `database/schema.sql` in its SQL editor, then set `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Challenge nonces are consumed with one conditional database update, so a nonce is accepted at most once across concurrent function instances. Chat rooms and encrypted message envelopes use the same persistent store. The service role key must never use a `NEXT_PUBLIC_` name.
+
+In Vercel, configure these server-side variables for Production (and Preview if you test there): `ADMIN_PASSWORD`, `JWT_SECRET`, `CREDENTIAL_ISSUER_PUBLIC_KEY`, `CREDENTIAL_ISSUER_PRIVATE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use a fresh, unique admin password and at least 32 random characters for `JWT_SECRET`. Generate a BBS key pair once and keep its private key only in Vercel's encrypted environment settings. After adding or rotating variables, redeploy so serverless functions receive them. Do not commit their values or paste them into chat.
 
 ```bash
 # 1. Install dependencies

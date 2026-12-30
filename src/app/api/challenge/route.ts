@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { storeChallengeNonce } from '@/lib/db/supabase';
+import { SharedDatabaseUnavailableError, storeChallengeNonce } from '@/lib/db/supabase';
 
 export async function POST() {
   try {
@@ -12,6 +12,7 @@ export async function POST() {
     });
   } catch (error) {
     console.error('Challenge API error:', error);
-    return NextResponse.json({ error: 'Failed to generate challenge' }, { status: 500 });
+    const status = error instanceof SharedDatabaseUnavailableError ? 503 : 500;
+    return NextResponse.json({ error: 'Challenge storage is unavailable' }, { status });
   }
 }

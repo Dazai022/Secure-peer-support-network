@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { issueCredential } from '@/lib/credentials/bbs';
+import { issueCredential, verifyCredential } from '@/lib/credentials/bbs';
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,6 +30,9 @@ export async function POST(req: NextRequest) {
       secretKey,
       publicKey
     );
+    if (!(await verifyCredential(credential))) {
+      return NextResponse.json({ error: 'Configured issuer keys do not match' }, { status: 503 });
+    }
 
     return NextResponse.json({
       credential,
